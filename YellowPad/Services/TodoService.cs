@@ -78,6 +78,31 @@ public sealed class TodoService(
         }, "change a task color");
     }
 
+    public Task MoveTaskAsync(int id, int targetTabId) => ExecuteAsync(async () =>
+    {
+        await using var context = await contextFactory.CreateDbContextAsync();
+        var item = await FindTaskAsync(context, id);
+        if (item.TabId == targetTabId)
+        {
+            return;
+        }
+
+        if (!await context.TodoTabs.AnyAsync(tab => tab.Id == targetTabId))
+        {
+            throw new KeyNotFoundException($"Tab {targetTabId} was not found.");
+        }
+
+        var highestSortOrder = await context.TodoItems
+            .Where(task => task.TabId == targetTabId)
+            .Select(task => (int?)task.SortOrder)
+            .MaxAsync() ?? -1;
+
+        item.TabId = targetTabId;
+        item.SortOrder = highestSortOrder + 1;
+        item.UpdatedUtc = DateTime.UtcNow;
+        await context.SaveChangesAsync();
+    }, "move a task");
+
     public Task ToggleCompletedAsync(int id) => ExecuteAsync(async () =>
     {
         await using var context = await contextFactory.CreateDbContextAsync();

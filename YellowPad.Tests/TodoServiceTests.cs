@@ -48,6 +48,26 @@ public sealed class TodoServiceTests
     }
 
     [Fact]
+    public async Task MoveTaskAsync_MovesTaskToDestinationTabAtTheEnd()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var sourceTab = Assert.Single(await database.TabService.GetTabsAsync());
+        var destinationTab = await database.TabService.AddTabAsync("Work");
+        var moved = await database.Service.AddTaskAsync(sourceTab.Id, "Move me");
+        await database.Service.AddTaskAsync(destinationTab.Id, "Already here");
+
+        await database.Service.MoveTaskAsync(moved.Id, destinationTab.Id);
+
+        Assert.Empty(await database.Service.GetTasksAsync(sourceTab.Id));
+        Assert.Equal(
+            ["Already here", "Move me"],
+            (await database.Service.GetTasksAsync(destinationTab.Id)).Select(task => task.Title));
+        Assert.Equal(destinationTab.Id, Assert.Single(
+            await database.Service.GetTasksAsync(destinationTab.Id),
+            task => task.Id == moved.Id).TabId);
+    }
+
+    [Fact]
     public async Task DeleteTabAsync_RemovesTabAndItsTasks()
     {
         await using var database = await TestDatabase.CreateAsync();

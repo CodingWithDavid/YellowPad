@@ -8,6 +8,7 @@ public interface ITodoService
     Task<TodoItem> AddTaskAsync(int tabId, string title);
     Task UpdateTaskAsync(TodoItem item);
     Task SetTaskColorAsync(int id, TaskColor color);
+    Task MoveTaskAsync(int id, int targetTabId);
     Task ToggleCompletedAsync(int id);
     Task DeleteTaskAsync(int id);
     Task DeleteCompletedAsync(int tabId);

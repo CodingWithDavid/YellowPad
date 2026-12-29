@@ -25,9 +25,11 @@
 
         <NewTaskEntry OnAdd="AddTaskAsync" Disabled="@(_isBusy || _activeTabId == 0)" />
         <TodoList Items="@ActiveTaskView.Select(_items, _hiddenCompletedTaskIds)"
+                  Tabs="_tabs"
                   Disabled="_isBusy"
                   OnToggle="ToggleTaskAsync"
                   OnDelete="DeleteTaskAsync"
+                  OnMove="MoveTaskAsync"
                   OnSetColor="SetTaskColorAsync"
                   OnSave="SaveTaskAsync" />
         <YellowPadFooter TotalCount="_items.Count"
@@ -193,6 +195,10 @@
     private async Task<bool> SetTaskColorAsync(int id, TaskColor color) => await RunMutationAsync(
         () => TodoService.SetTaskColorAsync(id, color),
         "That task color couldn’t be saved.");
+
+    private async Task<bool> MoveTaskAsync(int id, int targetTabId) => await RunMutationAsync(
+        () => TodoService.MoveTaskAsync(id, targetTabId),
+        "That task couldn’t be moved.");
 
     private async Task DeleteCompletedAsync()
     {

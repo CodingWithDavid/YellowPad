@@ -27,7 +27,7 @@
                 @ref="_titleButton"
                 class="task-title task-color-@Item.Color.ToString().ToLowerInvariant()"
                 aria-label="Edit task: @Item.Title"
-                title="Double-click to edit; right-click to change color"
+                title="Double-click to edit; right-click for task options"
                 @onclick="HandleTitleClick"
                 @onkeydown="HandleTitleKeyDown"
                 @oncontextmenu="OpenColorMenu"
@@ -42,9 +42,25 @@
 @if (_showColorMenu)
 {
     <div class="color-menu-dismiss" @onclick="CloseColorMenu" @oncontextmenu="CloseColorMenu" @oncontextmenu:preventDefault></div>
-    <div class="task-color-menu" role="group" aria-label="Task text color" tabindex="-1" @ref="_colorMenu"
-         style="left: min(@(_menuX.ToString(System.Globalization.CultureInfo.InvariantCulture))px, calc(100vw - 176px)); top: min(@(_menuY.ToString(System.Globalization.CultureInfo.InvariantCulture))px, calc(100vh - 220px))"
+    <div class="task-color-menu" role="group" aria-label="Task options" tabindex="-1" @ref="_colorMenu"
+         style="left: min(@(_menuX.ToString(System.Globalization.CultureInfo.InvariantCulture))px, calc(100vw - 232px)); top: max(12px, min(@(_menuY.ToString(System.Globalization.CultureInfo.InvariantCulture))px, calc(100vh - min(420px, calc(100vh - 24px)) - 12px)))"
          @onkeydown="HandleColorMenuKeyDown">
+        <p class="task-menu-heading">Move to</p>
+        @foreach (var tab in Tabs.Where(tab => tab.Id != Item.TabId))
+        {
+            <button type="button" class="color-menu-option"
+                    disabled="@Disabled"
+                    @onclick="() => MoveAsync(tab.Id)">
+                <span aria-hidden="true">↗</span>
+                @tab.Name
+            </button>
+        }
+        @if (!Tabs.Any(tab => tab.Id != Item.TabId))
+        {
+            <p class="task-menu-empty">Add another tab to move this task.</p>
+        }
+        <span class="menu-rule"></span>
+        <p class="task-menu-heading">Text color</p>
         @foreach (var color in Enum.GetValues<TaskColor>())
         {
             <button type="button" class="color-menu-option"
@@ -62,9 +78,11 @@
 
 @code {
     [Parameter, EditorRequired] public TodoItem Item { get; set; } = null!;
+    [Parameter] public IReadOnlyList<TodoTab> Tabs { get; set; } = [];
     [Parameter] public bool Disabled { get; set; }
     [Parameter, EditorRequired] public Func<int, Task>? OnToggle { get; set; }
     [Parameter, EditorRequired] public Func<int, Task>? OnDelete { get; set; }
+    [Parameter, EditorRequired] public Func<int, int, Task<bool>>? OnMove { get; set; }
     [Parameter, EditorRequired] public Func<int, TaskColor, Task<bool>>? OnSetColor { get; set; }
     [Parameter, EditorRequired] public Func<TodoItem, Task<bool>>? OnSave { get; set; }
 
@@ -129,6 +147,15 @@
         if (OnSetColor is not null && color != Item.Color)
         {
             await OnSetColor(Item.Id, color);
+        }
+    }
+
+    private async Task MoveAsync(int targetTabId)
+    {
+        CloseColorMenu();
+        if (OnMove is not null)
+        {
+            await OnMove(Item.Id, targetTabId);
         }
     }
 

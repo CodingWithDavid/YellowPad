@@ -43,7 +43,7 @@
 {
     <div class="color-menu-dismiss" @onclick="CloseColorMenu" @oncontextmenu="CloseColorMenu" @oncontextmenu:preventDefault></div>
     <div class="task-color-menu" role="group" aria-label="Task options" tabindex="-1" @ref="_colorMenu"
-         style="left: min(@(_menuX.ToString(System.Globalization.CultureInfo.InvariantCulture))px, calc(100vw - 232px)); top: min(@(_menuY.ToString(System.Globalization.CultureInfo.InvariantCulture))px, calc(100vh - 280px))"
+         style="left: min(@(_menuX.ToString(System.Globalization.CultureInfo.InvariantCulture))px, calc(100vw - 232px)); top: max(12px, min(@(_menuY.ToString(System.Globalization.CultureInfo.InvariantCulture))px, calc(100vh - min(420px, calc(100vh - 24px)) - 12px)))"
          @onkeydown="HandleColorMenuKeyDown">
         <p class="task-menu-heading">Move to</p>
         @foreach (var tab in Tabs.Where(tab => tab.Id != Item.TabId))
